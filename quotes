@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notion Quotes Widget</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, BlinkMacOSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #fdfdfd;
+      color: #222;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: all 0.4s ease;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: #111; color: #ddd; }
+      .quote-card { background: #1a1a1a; border-color: #333; }
+    }
+    .quote-card {
+      background: white;
+      border-radius: 20px;
+      padding: 32px 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+      width: 90%;
+      max-width: 400px;
+      border: 1px solid #eee;
+      position: relative;
+    }
+    .quote-text {
+      font-size: 1.5em;
+      font-style: italic;
+      line-height: 1.45;
+      margin: 0 0 16px;
+      quotes: "“" "”";
+    }
+    .quote-text::before { content: open-quote; }
+    .quote-text::after  { content: close-quote; }
+    .author {
+      font-size: 1.1em;
+      font-weight: 600;
+      opacity: 0.85;
+      margin: 0;
+    }
+    .tags {
+      margin-top: 16px;
+      font-size: 0.85em;
+      opacity: 0.7;
+    }
+    #error, #loading {
+      margin-top: 20px;
+      font-size: 1.1em;
+      opacity: 0.8;
+    }
+    #error { color: #e74c3c; }
+  </style>
+</head>
+<body>
+  <div class="quote-card">
+    <p class="quote-text" id="quote">Loading inspiration...</p>
+    <p class="author" id="author"></p>
+    <div class="tags" id="tags"></div>
+  </div>
+  <div id="loading">Fetching a quote...</div>
+  <div id="error"></div>
+
+  <script>
+    async function fetchQuote() {
+      const params = new URLSearchParams(window.location.search);
+      const tags = params.get('tags') || ''; // e.g. ?tags=inspirational,wisdom
+
+      let url = 'https://api.quotable.io/quotes/random?limit=1';
+      if (tags) url += `&tags=${encodeURIComponent(tags)}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('API error');
+
+        const data = await res.json();
+        if (!data.length) throw new Error('No quote found');
+
+        const quote = data[0];
+        document.getElementById('quote').textContent = quote.content;
+        document.getElementById('author').textContent = `— ${quote.author}`;
+        
+        if (quote.tags && quote.tags.length > 0) {
+          document.getElementById('tags').textContent = quote.tags.map(t => `#${t}`).join(' ');
+        }
+
+        document.getElementById('loading').style.display = 'none';
+      } catch (err) {
+        document.getElementById('error').textContent = 'Couldn’t fetch quote. Refresh or check tags.';
+        document.getElementById('loading').style.display = 'none';
+        console.error(err);
+      }
+    }
+
+    fetchQuote();
+    // Refresh every 30 minutes for a new quote (optional)
+    setInterval(fetchQuote, 30 * 60 * 1000);
+  </script>
+</body>
+</html>
